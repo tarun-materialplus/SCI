@@ -20,7 +20,7 @@ function CustomQuestionModal({ onSave, onClose }) {
 
   // Generic handler for updating text in a list (choices, rows, cols)
   const handleListTextChange = (list, setList, index, newText) => {
-    const updatedList = list.map((item, i) =>
+    const updatedList = list.map((item, i) => 
       i === index ? { ...item, text: newText } : item
     );
     setList(updatedList);
@@ -40,7 +40,8 @@ function CustomQuestionModal({ onSave, onClose }) {
   const handleSave = () => {
     if (!title.trim()) {
       alert('Please enter a question title.');
-      return;
+      return; 
+      
     }
 
     const newQuestion = {
