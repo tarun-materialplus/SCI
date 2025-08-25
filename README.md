@@ -1,70 +1,53 @@
-# Getting Started with Create React App
+# Dynamic Survey Builder
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+This project is a web-based, drag-and-drop survey form builder created with React. It allows users to visually construct complex surveys, add conditional logic, preview them in real-time, and save/load their work using browser storage.
 
-## Available Scripts
+The application uses a hybrid architecture, combining a custom React-based builder interface with the powerful SurveyJS library for rendering the final survey.
 
-In the project directory, you can run:
+## Key Features
 
-### `npm start`
+*   **Drag & Drop Interface**: Easily build forms by dragging questions from a predefined pool onto a canvas.
+*   **Question Pool**: A list of common question types (Text, Checkbox, Rating, Matrix, etc.) ready to be used.
+*   **Custom Questions**: A modal interface to create new, user-defined questions with specific types and choices.
+*   **Reordering**: Sort and reorder questions on the canvas.
+*   **Question Grouping**: Group related questions together under a common heading.
+*   **Advanced Logic Editor**:
+    *   **Conditional Visibility/Enablement**: Show or enable a question based on the answer to a previous question.
+    *   **Repeat Logic**: Dynamically repeat a question based on a numeric answer from a previous question.
+*   **Live Preview Mode**: Render and interact with the form exactly as an end-user would, powered by SurveyJS.
+*   **Save & Load**: Persist form designs to the browser's `localStorage` and load them back later.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Core Technologies
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+*   **React**: The core UI library.
+*   **@dnd-kit**: A modern, lightweight library for drag-and-drop functionality.
+*   **SurveyJS**: A powerful library for rendering and running surveys from a JSON schema.
+*   **ReactDOM Portals**: Used for rendering modals outside of the main component hierarchy.
 
-### `npm test`
+## Project Structure
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+/src
+├── components/         # Reusable React components
+│   ├── DynamicFormBuilder.jsx  # Main builder interface orchestrator
+│   ├── FormCanvas.jsx          # The dropzone for form fields
+│   ├── FormRenderer.jsx        # The SurveyJS preview component
+│   ├── QuestionPoolPanel.jsx   # The left panel with draggable questions
+│   ├── LogicEditor.jsx         # Modal for adding conditional logic
+│   ├── CustomQuestionModal.jsx # Modal for creating new questions
+│   ├── EditQuestionModal.jsx   # Modal for editing existing questions
+│   └── SaveLoadModal.jsx       # Modal for saving and loading forms
+│
+├── utils/              # Helper functions and adapters
+│   ├── idGenerator.js        # Generates unique IDs for questions
+│   └── surveyJsAdapter.js    # Translates internal format to SurveyJS JSON
+│
+├── App.jsx             # Main application component, manages state
+├── App.css             # Main application styles
+├── questions.js        # Defines the pre-set questions in the pool
+└── main.jsx            # Application entry point
 
-### `npm run build`
+## Getting Started
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+1.  Clone the repository.
+2.  Install dependencies: `npm install`
+3.  Start the development server: `npm run dev`
