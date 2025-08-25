@@ -6,7 +6,7 @@ This document outlines the core architectural concepts of the Dynamic Survey Bui
 
 The key architectural decision in this project is the separation of the **Form Building** experience from the **Form Rendering** engine.
 
-1.  **Custom Builder**: The entire "Build Mode" is a custom React application. We use the `@dnd-kit` library to provide a highly interactive and user-friendly drag-and-drop interface. This gives us full control over the look, feel, and features of the form creation process (e.g., logic editor, reordering, custom question modals).
+1.  **Custom Builder**: The entire "Build   Mode" is a custom React application. We use the `@dnd-kit` library to provide a highly interactive and user-friendly drag-and-drop interface. This gives us full control over the look, feel, and features of the form creation process (e.g., logic editor, reordering, custom question modals).
 
 2.  **SurveyJS Renderer**: The "Preview Mode" delegates the rendering and survey logic to the powerful, open-source **SurveyJS** library. This avoids reinventing the wheel for complex tasks like validation, conditional logic execution, multi-page rendering, and data submission.
 
