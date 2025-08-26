@@ -16,7 +16,16 @@ export function translateToSurveyJS(formFields) {
       },
     ],
     showQuestionNumbers: 'on',
-    completedHtml: '<h3>Thank you for completing the survey!</h3>',
+    // Updated completedHtml to show the final score
+    completedHtml: '<h3>Thank you for completing the survey!</h3><h4>Total Score: {totalScore}</h4>',
+    // Added calculatedValues to enable automatic scoring
+    calculatedValues: [
+        {
+            name: "totalScore",
+            expression: "sumScore()", // Built-in SurveyJS function
+            includeIntoResult: true, // Ensures the score is in the final data
+        }
+    ]
   };
 
   if (!formFields || formFields.length === 0) {
@@ -49,15 +58,23 @@ export function translateToSurveyJS(formFields) {
     return surveyJson;
   }
 
-  // Map over our field objects and convert them to the SurveyJS format
   const surveyJsElements = formFields.map(field => {
-    // Start with properties that map directly
+    const isScorable = field.type === 'radiogroup' || field.type === 'dropdown';
+
     const newElement = {
       type: field.type,
-      name: field.id, // We use our builder's unique ID as the SurveyJS question name
+      name: field.id,
       title: field.title,
       inputType: field.inputType,
-      choices: field.choices,
+      // Updated choices mapping logic
+      choices: Array.isArray(field.choices) ? field.choices.map(choice => {
+          // If the question is scorable, use the score for the value.
+          // Otherwise, use the text as the value for other choice types (like checkbox).
+          return {
+              text: choice.text,
+              value: isScorable ? choice.score : (choice.value || choice.text)
+          };
+      }) : field.choices,
       columns: field.columns,
       rows: field.rows,
       isRequired: field.isRequired,
@@ -69,7 +86,6 @@ export function translateToSurveyJS(formFields) {
       triggers: field.triggers,
     };
 
-    // Handle our custom 'repeat' logic and translate it to a SurveyJS 'paneldynamic'
     if (field.repeat && field.repeat.countSource) {
       newElement.type = 'paneldynamic';
       newElement.title = field.title;

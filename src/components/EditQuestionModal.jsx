@@ -5,11 +5,19 @@ import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
 import '../App.css';
 
-// Move ListEditor outside of the main component to prevent re-creation on every render
-const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onListRemove }) => (
+// MODIFIED: ListEditor now includes a header for clarity
+const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onListRemove, onScoreChange, isScorable }) => (
   <div className="modal-section">
     <label>{title}</label>
     <div className="choice-editor">
+        {/* ADDED: Header for clarity */}
+        {isScorable && (
+            <div className="choice-row" style={{ marginBottom: '8px', fontStyle: 'italic', color: '#666' }}>
+                <span style={{ flexGrow: 1 }}>Choice Text</span>
+                <span style={{ width: '75px', marginLeft: '8px' }}>Choice Score</span>
+                <span style={{ width: '24px', marginLeft: '10px' }}></span>
+            </div>
+        )}
       {list.map((item, index) => (
         <div key={index} className="choice-row">
           <input
@@ -18,6 +26,16 @@ const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onL
             placeholder={`${prefix} ${index + 1}`}
             onChange={(e) => onListChange(list, setList, index, e.target.value)}
           />
+          {isScorable && (
+            <input
+                type="number"
+                placeholder="Score"
+                // MODIFIED: Allows the input to be empty without breaking
+                value={item.score ?? ''}
+                onChange={(e) => onScoreChange(list, setList, index, e.target.value)}
+                style={{ width: '75px', marginLeft: '8px' }}
+            />
+          )}
           {list.length > 1 && (
             <button
               onMouseDown={(e) => e.stopPropagation()}
@@ -42,11 +60,10 @@ const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onL
 
 function EditQuestionModal({ field, onSave, onClose }) {
   const [title, setTitle] = useState(field.title);
-  const [choices, setChoices] = useState(field.choices || [{ value: 'item1', text: '' }]);
+  const [choices, setChoices] = useState(field.choices?.map(c => ({...c, score: c.score ?? 0 })) || [{ value: 'item1', text: '', score: 0 }]);
   const [matrixRows, setMatrixRows] = useState(field.rows || [{ value: 'row1', text: '' }]);
   const [matrixCols, setMatrixCols] = useState(field.columns || [{ value: 'col1', text: '' }]);
 
-  // Generic handler for updating text in lists
   const handleListChange = (list, setList, index, newText) => {
     const updatedList = list.map((item, i) =>
       i === index ? { ...item, text: newText } : item
@@ -54,16 +71,30 @@ function EditQuestionModal({ field, onSave, onClose }) {
     setList(updatedList);
   };
   
-  // Generic handler for adding items to lists
   const handleListAdd = (list, setList, prefix) => {
-    const newItem = { value: `${prefix}${list.length + 1}`, text: '' };
+    const newItem = { value: `${prefix}${list.length + 1}`, text: '', score: 0 };
     setList([...list, newItem]);
   };
   
-  // Generic handler for removing items from lists
   const handleListRemove = (list, setList, index) => {
     setList(list.filter((_, i) => i !== index));
   };
+  
+  // MODIFIED: Allows the score input to be temporarily empty
+  const handleScoreChange = (list, setList, index, newScore) => {
+      const updatedList = list.map((item, i) => {
+        if (i === index) {
+            if (newScore === '') {
+                return { ...item, score: '' };
+            }
+            return { ...item, score: parseInt(newScore, 10) };
+        }
+        return item;
+    });
+    setList(updatedList);
+  };
+
+  const isScorable = field.type === 'radiogroup' || field.type === 'dropdown';
 
   const handleSave = () => {
     if (!title.trim()) {
@@ -71,9 +102,15 @@ function EditQuestionModal({ field, onSave, onClose }) {
       return;
     }
     const updatedField = { ...field, title };
-    if (['radiogroup', 'checkbox', 'dropdown', 'ranking'].includes(field.type)) {
-      updatedField.choices = choices.filter(c => c.text.trim() !== '');
+    
+    if (showChoicesEditor) {
+        updatedField.choices = choices.map(c => ({
+            ...c,
+            // MODIFIED: Correctly converts empty string back to 0 on save
+            score: isScorable ? (Number(c.score) || 0) : undefined,
+        })).filter(c => c.text.trim() !== '');
     }
+
     if (field.type === 'matrix') {
       updatedField.rows = matrixRows.filter(r => r.text.trim() !== '');
       updatedField.columns = matrixCols.filter(c => c.text.trim() !== '');
@@ -86,11 +123,11 @@ function EditQuestionModal({ field, onSave, onClose }) {
   const showMatrixEditor = field.type === 'matrix';
 
   const modalContent = (
-    // Add onMouseDown to the backdrop to prevent clicks on it from closing the modal via the "Save" button
     <div className="modal-backdrop" onMouseDown={(e) => e.stopPropagation()}>
       <div className="modal-content">
         <h3>Edit Question</h3>
 
+        {/* ... (rest of the modal is the same) ... */}
         <div className="modal-section">
           <label htmlFor="question-title">Question Title</label>
           <input id="question-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -110,6 +147,8 @@ function EditQuestionModal({ field, onSave, onClose }) {
             onListChange={handleListChange}
             onListAdd={handleListAdd}
             onListRemove={handleListRemove}
+            onScoreChange={handleScoreChange}
+            isScorable={isScorable}
           />
         )}
         {showMatrixEditor && (
@@ -122,6 +161,7 @@ function EditQuestionModal({ field, onSave, onClose }) {
               onListChange={handleListChange}
               onListAdd={handleListAdd}
               onListRemove={handleListRemove}
+              isScorable={false}
             />
             <ListEditor 
               title="Columns" 
@@ -131,6 +171,7 @@ function EditQuestionModal({ field, onSave, onClose }) {
               onListChange={handleListChange}
               onListAdd={handleListAdd}
               onListRemove={handleListRemove}
+              isScorable={false}
             />
           </>
         )}
