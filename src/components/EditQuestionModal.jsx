@@ -3,6 +3,41 @@ import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
 import '../App.css';
 
+// Move ListEditor outside of the main component to prevent re-creation on every render
+const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onListRemove }) => (
+  <div className="modal-section">
+    <label>{title}</label>
+    <div className="choice-editor">
+      {list.map((item, index) => (
+        <div key={index} className="choice-row">
+          <input
+            type="text"
+            value={item.text}
+            placeholder={`${prefix} ${index + 1}`}
+            onChange={(e) => onListChange(list, setList, index, e.target.value)}
+          />
+          {list.length > 1 && (
+            <button
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => onListRemove(list, setList, index)}
+              className="remove-choice-btn"
+            >
+              -
+            </button>
+          )}
+        </div>
+      ))}
+      <button
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={() => onListAdd(list, setList, prefix)}
+        className="add-choice-btn"
+      >
+        Add {prefix}
+      </button>
+    </div>
+  </div>
+);
+
 function EditQuestionModal({ field, onSave, onClose }) {
   const [title, setTitle] = useState(field.title);
   const [choices, setChoices] = useState(field.choices || [{ value: 'item1', text: '' }]);
@@ -45,42 +80,6 @@ function EditQuestionModal({ field, onSave, onClose }) {
     onClose();
   };
   
-  // A sub-component for rendering the list editors
-  const ListEditor = ({ title, list, setList, prefix }) => (
-     <div className="modal-section">
-        <label>{title}</label>
-        <div className="choice-editor">
-            {list.map((item, index) => (
-                <div key={index} className="choice-row">
-                    <input
-                        type="text"
-                        value={item.text}
-                        placeholder={`${prefix} ${index + 1}`}
-                        onChange={(e) => handleListChange(list, setList, index, e.target.value)}
-                    />
-                     {list.length > 1 && (
-              
-                        <button
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onClick={() => handleListRemove(list, setList, index)}
-                          className="remove-choice-btn"
-                        >
-                          -
-                        </button>
-                    )}
-                </div>
-            ))}
-            <button
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => handleListAdd(list, setList, prefix)}
-              className="add-choice-btn"
-            >
-              Add {prefix}
-            </button>
-        </div>
-    </div>
-  );
-  
   const showChoicesEditor = ['radiogroup', 'checkbox', 'dropdown', 'ranking'].includes(field.type);
   const showMatrixEditor = field.type === 'matrix';
 
@@ -100,12 +99,38 @@ function EditQuestionModal({ field, onSave, onClose }) {
             <input type="text" value={field.type} disabled />
         </div>
 
-        {showChoicesEditor && <ListEditor title="Choices" list={choices} setList={setChoices} prefix="Choice" />}
+        {showChoicesEditor && (
+          <ListEditor 
+            title="Choices" 
+            list={choices} 
+            setList={setChoices} 
+            prefix="Choice"
+            onListChange={handleListChange}
+            onListAdd={handleListAdd}
+            onListRemove={handleListRemove}
+          />
+        )}
         {showMatrixEditor && (
-            <>
-                <ListEditor title="Rows" list={matrixRows} setList={setMatrixRows} prefix="Row" />
-                <ListEditor title="Columns" list={matrixCols} setList={setMatrixCols} prefix="Column" />
-            </>
+          <>
+            <ListEditor 
+              title="Rows" 
+              list={matrixRows} 
+              setList={setMatrixRows} 
+              prefix="Row"
+              onListChange={handleListChange}
+              onListAdd={handleListAdd}
+              onListRemove={handleListRemove}
+            />
+            <ListEditor 
+              title="Columns" 
+              list={matrixCols} 
+              setList={setMatrixCols} 
+              prefix="Column"
+              onListChange={handleListChange}
+              onListAdd={handleListAdd}
+              onListRemove={handleListRemove}
+            />
+          </>
         )}
 
         <div className="modal-actions">
