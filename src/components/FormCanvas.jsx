@@ -6,7 +6,6 @@ import { CSS } from '@dnd-kit/utilities';
 import LogicEditor from './LogicEditor.jsx';
 import EditQuestionModal from './EditQuestionModal.jsx';
 
-// A single form field item in the canvas, which is sortable
 function SortableFormField({ field, formFields, setFormFields }) {
   const [isLogicEditorOpen, setLogicEditorOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -59,8 +58,7 @@ function SortableFormField({ field, formFields, setFormFields }) {
         </div>
         <div className="field-content">
           <label>{field.title}</label>
-          {/* Show logic indicator as a green box if any logic is present or isRequired is true */}
-          {(field.triggers && field.triggers.length > 0 || field.repeat && field.repeat.countSource || field.visibleIf || field.enableIf || field.requireIf || field.isRequired) && (
+          {(field.triggers && field.triggers.length > 0 || field.repeat && field.repeat.countSource || field.visibleIf || field.enableIf || field.requireIf || field.isRequired || field.choicesByUrl) && (
             <div style={{background:'#d4f8e8',color:'#222',padding:'8px',borderRadius:'4px',margin:'8px 0',fontSize:'0.95em'}}>
               <strong>Logic applied:</strong>
               {field.triggers && field.triggers.length > 0 && (
@@ -72,6 +70,9 @@ function SortableFormField({ field, formFields, setFormFields }) {
               {field.isRequired && <span> Always required,</span>}
               {field.repeat && field.repeat.countSource && (
                 <span> Repeat based on "{formFields.find(f => f.id === field.repeat.countSource)?.title}",</span>
+              )}
+              {field.choicesByUrl && (
+                <span> Choice filter based on "{formFields.find(f => f.id === field.choicesByUrl.sourceQuestionId)?.title}",</span>
               )}
             </div>
           )}
@@ -150,17 +151,14 @@ function GroupQuestionsModal({ formFields, onGroup, onClose }) {
   );
 }
 
-// The main canvas area where questions are dropped
 function FormCanvas({ formFields, setFormFields }) {
   const { setNodeRef } = useDroppable({ id: 'canvas-droppable' });
   const [isGroupModalOpen, setGroupModalOpen] = useState(false);
 
-  // Grouping logic
   const handleGroupQuestions = (ids, groupName) => {
     setFormFields(fields => fields.map(f => ids.includes(f.id) ? { ...f, group: groupName } : f));
   };
 
-  // Group questions by group property
   const grouped = {};
   formFields.forEach(q => {
     const key = q.group || '__ungrouped__';

@@ -40,7 +40,6 @@ function translateSingleField(field) {
   };
 
   if (field.inputType) newElement.inputType = field.inputType;
-  if (field.choices) newElement.choices = field.choices;
   if (field.columns) newElement.columns = field.columns;
   if (field.rows) newElement.rows = field.rows;
   if (field.isRequired) newElement.isRequired = field.isRequired;
@@ -50,6 +49,40 @@ function translateSingleField(field) {
   if (field.enableIf) newElement.enableIf = field.enableIf;
   if (field.requireIf) newElement.requireIf = field.requireIf;
   if (field.triggers) newElement.triggers = field.triggers;
+
+  if (field.choicesByUrl && field.choicesByUrl.sourceQuestionId && field.choicesByUrl.filterMap) {
+    const sourceQuestionId = field.choicesByUrl.sourceQuestionId;
+    const filterMap = field.choicesByUrl.filterMap;
+    const allOriginalChoices = field.choices || [];
+
+    newElement.choices = allOriginalChoices.map(choice => {
+      const choiceValue = choice.value || choice.text;
+      const visibilityConditions = [];
+
+      for (const parentChoiceValue in filterMap) {
+        if (filterMap[parentChoiceValue].includes(choiceValue)) {
+          visibilityConditions.push(`{${sourceQuestionId}} = '${parentChoiceValue}'`);
+        }
+      }
+
+      if (visibilityConditions.length > 0) {
+        return {
+          ...choice,
+          visibleIf: visibilityConditions.join(' or ')
+        };
+      }
+      
+      return {
+        ...choice,
+        visibleIf: `{${sourceQuestionId}} empty`
+      };
+    });
+    
+    newElement.choicesVisibleIf = `{${sourceQuestionId}} notempty`;
+
+  } else if (field.choices) {
+    newElement.choices = field.choices;
+  }
 
   if (field.repeat && field.repeat.countSource) {
     newElement.type = 'paneldynamic';
