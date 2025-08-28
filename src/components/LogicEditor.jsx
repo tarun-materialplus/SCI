@@ -35,11 +35,6 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
       
       parseExpression(field.visibleIf, 'visible');
       parseExpression(field.enableIf, 'enable');
-      if (field.triggers) {
-        field.triggers.forEach(t => {
-          if (t.type === 'makeRequired') parseExpression(t.expression, 'require');
-        });
-      }
       setRules(allRules);
     }
   }, [field, isEligibleForChoiceFiltering]);
@@ -62,8 +57,8 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
     if (sourceQuestion?.choices?.length > 0) {
       const newFilterMap = { ...choiceFilter.filterMap };
       sourceQuestion.choices.forEach(choice => {
-        const choiceValue = choice.value || choice.text;
-        if (!newFilterMap[choiceValue]) {
+        const choiceValue = choice.value; // Use stable value
+        if (choiceValue && !newFilterMap[choiceValue]) {
           newFilterMap[choiceValue] = [];
         }
       });
@@ -76,7 +71,6 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
       prevFields.map(f => {
         if (f.id === field.id) {
           const updatedField = { ...f };
-          // Clear all previous logic properties
           delete updatedField.triggers;
           delete updatedField.repeat;
           delete updatedField.visibleIf;
@@ -88,7 +82,6 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
           if (logicMode === 'conditional') {
             let visibleIfExpression = null;
             let enableIfExpression = null;
-            const finalTriggers = [];
             
             rules.forEach(rule => {
               const { sourceQuestionId, operator, value, type } = rule;
@@ -104,15 +97,12 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
                   visibleIfExpression = expression;
                 } else if (type === 'enable') {
                   enableIfExpression = expression;
-                } else if (type === 'require') {
-                  finalTriggers.push({ type: 'makeRequired', expression });
                 }
               }
             });
             
             if (visibleIfExpression) updatedField.visibleIf = visibleIfExpression;
             if (enableIfExpression) updatedField.enableIf = enableIfExpression;
-            if (finalTriggers.length > 0) updatedField.triggers = finalTriggers;
 
           } else if (logicMode === 'repeat' && repeatRule.sourceQuestionId) {
             updatedField.repeat = { countSource: repeatRule.sourceQuestionId };
@@ -130,14 +120,12 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
   const ConditionalLogicBuilder = () => (
     <>
       <div className="rules-container">
-        {rules.length === 0 && <p className='logic-note'>No conditional rules defined.</p>}
         {rules.map(rule => (
           <div key={rule.id} className="rule-builder">
             <div className="rule-row">
               <select value={rule.type || 'visible'} onChange={e => updateRule(rule.id, 'type', e.target.value)}>
                 <option value="visible">Make question Visible</option>
                 <option value="enable">Make question Enabled</option>
-                <option value="require">Make question Required</option>
               </select>
               <span>if</span>
               <select value={rule.sourceQuestionId || ''} onChange={e => updateRule(rule.id, 'sourceQuestionId', e.target.value)}>
@@ -157,7 +145,7 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
                     <select value={rule.value || ''} onChange={e => updateRule(rule.id, 'value', e.target.value)}>
                       <option value="">Select choice...</option>
                       {refQuestion.choices.map(opt => (
-                        <option key={opt.value || opt.text} value={opt.value || opt.text}>{opt.text || opt.value}</option>
+                        <option key={opt.value} value={opt.value}>{opt.text}</option>
                       ))}
                     </select>
                   );
@@ -205,13 +193,13 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
           <div className="filter-mappings">
             <h4>Choice Mappings:</h4>
             {Object.entries(choiceFilter.filterMap).map(([parentChoice, filteredChoices]) => {
-              const parentChoiceText = sourceQuestion.choices.find(c => (c.value || c.text) === parentChoice)?.text || parentChoice;
+              const parentChoiceText = sourceQuestion.choices.find(c => c.value === parentChoice)?.text || parentChoice;
               return (
                 <div key={parentChoice} className="filter-mapping">
                   <strong>When "{parentChoiceText}" is selected, show these choices:</strong>
                   <div className="filtered-choices">
                     {field.choices?.map(choice => {
-                      const choiceVal = choice.value || choice.text;
+                      const choiceVal = choice.value;
                       return (
                         <label key={choiceVal}>
                           <input
