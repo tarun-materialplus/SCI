@@ -91,4 +91,11 @@ export const QUESTION_POOL = [
     type: 'file',
     label: 'File Upload',
   },
+  {
+    id: 'pool-group',
+    type: 'panel', // In SurveyJS, a group is a 'panel'
+    title: 'New Group', // Use title to be consistent
+    label: 'Question Group', // This is for the pool UI
+    elements: [], // A group contains other questions
+  },
 ];

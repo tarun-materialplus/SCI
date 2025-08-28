@@ -1,16 +1,15 @@
 // src/components/EditQuestionModal.jsx
-//git fixed
 
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
 import '../App.css';
 
-// MODIFIED: ListEditor now includes a header for clarity
+// ListEditor now includes a header for clarity
 const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onListRemove, onScoreChange, isScorable }) => (
   <div className="modal-section">
     <label>{title}</label>
     <div className="choice-editor">
-        {/* ADDED: Header for clarity */}
+        {}
         {isScorable && (
             <div className="choice-row" style={{ marginBottom: '8px', fontStyle: 'italic', color: '#666' }}>
                 <span style={{ flexGrow: 1 }}>Choice Text</span>
@@ -30,7 +29,7 @@ const ListEditor = ({ title, list, setList, prefix, onListChange, onListAdd, onL
             <input
                 type="number"
                 placeholder="Score"
-                // MODIFIED: Allows the input to be empty without breaking
+                // Allows the input to be empty without breaking
                 value={item.score ?? ''}
                 onChange={(e) => onScoreChange(list, setList, index, e.target.value)}
                 style={{ width: '75px', marginLeft: '8px' }}
@@ -80,7 +79,7 @@ function EditQuestionModal({ field, onSave, onClose }) {
     setList(list.filter((_, i) => i !== index));
   };
   
-  // MODIFIED: Allows the score input to be temporarily empty
+  // Allows the score input to be temporarily empty
   const handleScoreChange = (list, setList, index, newScore) => {
       const updatedList = list.map((item, i) => {
         if (i === index) {
@@ -106,7 +105,7 @@ function EditQuestionModal({ field, onSave, onClose }) {
     if (showChoicesEditor) {
         updatedField.choices = choices.map(c => ({
             ...c,
-            // MODIFIED: Correctly converts empty string back to 0 on save
+            // Converts empty string back to 0 on save
             score: isScorable ? (Number(c.score) || 0) : undefined,
         })).filter(c => c.text.trim() !== '');
     }
@@ -127,7 +126,7 @@ function EditQuestionModal({ field, onSave, onClose }) {
       <div className="modal-content">
         <h3>Edit Question</h3>
 
-        {/* ... (rest of the modal is the same) ... */}
+        {}
         <div className="modal-section">
           <label htmlFor="question-title">Question Title</label>
           <input id="question-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />

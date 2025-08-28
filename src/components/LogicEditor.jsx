@@ -1,34 +1,27 @@
+// src/components/LogicEditor.jsx
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { v4 as uuidv4 } from 'uuid';
 import '../App.css';
- 
+
 function LogicEditor({ field, formFields, setFormFields, onClose }) {
-  const [isRequired, setIsRequired] = useState(!!field.isRequired);
-  const [logicSavedCount, setLogicSavedCount] = useState(null);
   const [logicMode, setLogicMode] = useState('conditional');
+  const [isRequired, setIsRequired] = useState(!!field.isRequired);
   const [rules, setRules] = useState([]);
   const [repeatRule, setRepeatRule] = useState({ sourceQuestionId: '' });
-  const [choiceFilter, setChoiceFilter] = useState({ 
-    sourceQuestionId: '', 
-    filterMap: {} 
-  });
- 
+  const [choiceFilter, setChoiceFilter] = useState({ sourceQuestionId: '', filterMap: {} });
+  
   const isEligibleForChoiceFiltering = ['radiogroup', 'dropdown'].includes(field.type);
-
   const currentIndex = formFields.findIndex(f => f.id === field.id);
   const availableQuestions = formFields.filter((f, idx) => idx < currentIndex);
- 
+
   useEffect(() => {
     if (field.repeat) {
       setLogicMode('repeat');
       setRepeatRule({ sourceQuestionId: field.repeat.countSource || '' });
     } else if (isEligibleForChoiceFiltering && field.choicesByUrl) {
       setLogicMode('choiceFilter');
-      setChoiceFilter({
-        sourceQuestionId: field.choicesByUrl.sourceQuestionId || '',
-        filterMap: field.choicesByUrl.filterMap || {}
-      });
+      setChoiceFilter({ sourceQuestionId: field.choicesByUrl.sourceQuestionId || '', filterMap: field.choicesByUrl.filterMap || {} });
     } else {
       setLogicMode('conditional');
       const allRules = [];
@@ -42,11 +35,15 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
       
       parseExpression(field.visibleIf, 'visible');
       parseExpression(field.enableIf, 'enable');
-      
+      if (field.triggers) {
+        field.triggers.forEach(t => {
+          if (t.type === 'makeRequired') parseExpression(t.expression, 'require');
+        });
+      }
       setRules(allRules);
     }
   }, [field, isEligibleForChoiceFiltering]);
- 
+
   const addRule = () => {
     const newRule = { id: uuidv4(), type: 'visible', operator: '=', value: '', sourceQuestionId: '' };
     setRules([...rules, newRule]);
@@ -57,43 +54,21 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
   };
 
   const updateChoiceFilter = (parentChoice, filteredChoices) => {
-    setChoiceFilter(prev => ({
-      ...prev,
-      filterMap: {
-        ...prev.filterMap,
-        [parentChoice]: filteredChoices
-      }
-    }));
+    setChoiceFilter(prev => ({ ...prev, filterMap: { ...prev.filterMap, [parentChoice]: filteredChoices } }));
   };
 
   const initializeAllMappings = () => {
     const sourceQuestion = availableQuestions.find(q => q.id === choiceFilter.sourceQuestionId);
-    if (sourceQuestion && sourceQuestion.choices && sourceQuestion.choices.length > 0) {
-      const newFilterMap = {};
+    if (sourceQuestion?.choices?.length > 0) {
+      const newFilterMap = { ...choiceFilter.filterMap };
       sourceQuestion.choices.forEach(choice => {
         const choiceValue = choice.value || choice.text;
-        if (!choiceFilter.filterMap[choiceValue]) {
+        if (!newFilterMap[choiceValue]) {
           newFilterMap[choiceValue] = [];
-        } else {
-          newFilterMap[choiceValue] = choiceFilter.filterMap[choiceValue];
         }
       });
-      setChoiceFilter(prev => ({
-        ...prev,
-        filterMap: newFilterMap
-      }));
+      setChoiceFilter(prev => ({ ...prev, filterMap: newFilterMap }));
     }
-  };
-
-  const removeChoiceMapping = (parentChoice) => {
-    setChoiceFilter(prev => {
-      const newFilterMap = { ...prev.filterMap };
-      delete newFilterMap[parentChoice];
-      return {
-        ...prev,
-        filterMap: newFilterMap
-      };
-    });
   };
   
   const handleSave = () => {
@@ -101,6 +76,7 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
       prevFields.map(f => {
         if (f.id === field.id) {
           const updatedField = { ...f };
+          // Clear all previous logic properties
           delete updatedField.triggers;
           delete updatedField.repeat;
           delete updatedField.visibleIf;
@@ -112,19 +88,15 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
           if (logicMode === 'conditional') {
             let visibleIfExpression = null;
             let enableIfExpression = null;
+            const finalTriggers = [];
             
             rules.forEach(rule => {
               const { sourceQuestionId, operator, value, type } = rule;
               let expression = '';
-              const refQuestion = availableQuestions.find(q => q.id === sourceQuestionId);
               if (sourceQuestionId && operator) {
-                if (refQuestion && (refQuestion.type === 'checkbox' || refQuestion.type === 'ranking')) {
-                  expression = `{${sourceQuestionId}} contains '${value}'`;
-                } else {
-                  expression = (operator === 'empty' || operator === 'notempty')
-                    ? `{${sourceQuestionId}} ${operator}`
-                    : `{${sourceQuestionId}} ${operator} '${value}'`;
-                }
+                expression = (operator === 'empty' || operator === 'notempty')
+                  ? `{${sourceQuestionId}} ${operator}`
+                  : `{${sourceQuestionId}} ${operator} '${value}'`;
               }
  
               if (expression) {
@@ -132,44 +104,40 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
                   visibleIfExpression = expression;
                 } else if (type === 'enable') {
                   enableIfExpression = expression;
+                } else if (type === 'require') {
+                  finalTriggers.push({ type: 'makeRequired', expression });
                 }
               }
             });
             
             if (visibleIfExpression) updatedField.visibleIf = visibleIfExpression;
             if (enableIfExpression) updatedField.enableIf = enableIfExpression;
+            if (finalTriggers.length > 0) updatedField.triggers = finalTriggers;
 
           } else if (logicMode === 'repeat' && repeatRule.sourceQuestionId) {
             updatedField.repeat = { countSource: repeatRule.sourceQuestionId };
           } else if (logicMode === 'choiceFilter' && isEligibleForChoiceFiltering && choiceFilter.sourceQuestionId) {
-            updatedField.choicesByUrl = {
-              sourceQuestionId: choiceFilter.sourceQuestionId,
-              filterMap: choiceFilter.filterMap
-            };
+            updatedField.choicesByUrl = { sourceQuestionId: choiceFilter.sourceQuestionId, filterMap: choiceFilter.filterMap };
           }
           return updatedField;
         }
         return f;
       })
     );
-
-    setLogicSavedCount(rules.length > 0 || logicMode !== 'conditional' ? 1 : 0);
-    setTimeout(() => {
-      setLogicSavedCount(null);
-      onClose();
-    }, 1200);
+    onClose();
   };
  
   const ConditionalLogicBuilder = () => (
     <>
       <div className="rules-container">
-        {rules.length === 0 && <p className='logic-note'>No conditional rules defined. Add a rule to make this question dynamic.</p>}
+        {rules.length === 0 && <p className='logic-note'>No conditional rules defined.</p>}
         {rules.map(rule => (
           <div key={rule.id} className="rule-builder">
             <div className="rule-row">
               <select value={rule.type || 'visible'} onChange={e => updateRule(rule.id, 'type', e.target.value)}>
                 <option value="visible">Make question Visible</option>
                 <option value="enable">Make question Enabled</option>
+                <option value="require">Make question Required</option>
               </select>
               <span>if</span>
               <select value={rule.sourceQuestionId || ''} onChange={e => updateRule(rule.id, 'sourceQuestionId', e.target.value)}>
@@ -184,29 +152,10 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
               </select>
               {(rule.operator !== 'empty' && rule.operator !== 'notempty') && (() => {
                 const refQuestion = availableQuestions.find(q => q.id === rule.sourceQuestionId);
-                if (refQuestion && refQuestion.type === 'boolean') {
-                  return (
-                    <select value={rule.value === true ? 'true' : rule.value === false ? 'false' : rule.value || ''} onChange={e => updateRule(rule.id, 'value', e.target.value === 'true' ? true : e.target.value === 'false' ? false : e.target.value)}>
-                      <option value="">Select...</option>
-                      <option value="true">Yes</option>
-                      <option value="false">No</option>
-                    </select>
-                  );
-                }
                 if (refQuestion && (refQuestion.type === 'radiogroup' || refQuestion.type === 'dropdown') && Array.isArray(refQuestion.choices)) {
                   return (
                     <select value={rule.value || ''} onChange={e => updateRule(rule.id, 'value', e.target.value)}>
                       <option value="">Select choice...</option>
-                      {refQuestion.choices.map(opt => (
-                        <option key={opt.value || opt.text} value={opt.value || opt.text}>{opt.text || opt.value}</option>
-                      ))}
-                    </select>
-                  );
-                }
-                if (refQuestion && (refQuestion.type === 'checkbox' || refQuestion.type === 'ranking') && Array.isArray(refQuestion.choices)) {
-                  return (
-                    <select value={rule.value || ''} onChange={e => updateRule(rule.id, 'value', e.target.value)}>
-                      <option value="">Select option...</option>
                       {refQuestion.choices.map(opt => (
                         <option key={opt.value || opt.text} value={opt.value || opt.text}>{opt.text || opt.value}</option>
                       ))}
@@ -239,7 +188,6 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
 
   const ChoiceFilterBuilder = () => {
     const sourceQuestion = availableQuestions.find(q => q.id === choiceFilter.sourceQuestionId);
-    
     return (
       <div className="choice-filter-builder">
         <div className="logic-builder">
@@ -249,60 +197,30 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
             onChange={e => setChoiceFilter(prev => ({ ...prev, sourceQuestionId: e.target.value, filterMap: {} }))}
           >
             <option value="">Select a question with choices...</option>
-            {availableQuestions
-              .filter(q => ['radiogroup', 'dropdown'].includes(q.type) && q.choices)
-              .map(q => <option key={q.id} value={q.id}>{q.title}</option>)}
+            {availableQuestions.filter(q => ['radiogroup', 'dropdown'].includes(q.type) && q.choices).map(q => <option key={q.id} value={q.id}>{q.title}</option>)}
           </select>
-          
-          {sourceQuestion && (
-            <button 
-              onClick={initializeAllMappings} 
-              className="add-choice-btn"
-              style={{ marginLeft: '10px', padding: '5px 10px' }}
-            >
-              Initialize All Mappings
-            </button>
-          )}
+          {sourceQuestion && <button onClick={initializeAllMappings} className="add-choice-btn" style={{ marginLeft: '10px', padding: '5px 10px' }}>Initialize Mappings</button>}
         </div>
-        
         {sourceQuestion && Object.keys(choiceFilter.filterMap).length > 0 && (
           <div className="filter-mappings">
             <h4>Choice Mappings:</h4>
             {Object.entries(choiceFilter.filterMap).map(([parentChoice, filteredChoices]) => {
               const parentChoiceText = sourceQuestion.choices.find(c => (c.value || c.text) === parentChoice)?.text || parentChoice;
               return (
-                <div key={parentChoice} className="filter-mapping" style={{ 
-                  background: '#f9f9f9', 
-                  padding: '12px', 
-                  margin: '8px 0', 
-                  borderRadius: '4px',
-                  border: '1px solid #ddd'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <strong>When "{parentChoiceText}" is selected:</strong>
-                    <button 
-                      onClick={() => removeChoiceMapping(parentChoice)}
-                      className="remove-choice-btn"
-                      style={{ background: '#dc3545', color: 'white' }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <div className="filtered-choices" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '4px' }}>
-                    {field.choices && field.choices.map(choice => {
+                <div key={parentChoice} className="filter-mapping">
+                  <strong>When "{parentChoiceText}" is selected, show these choices:</strong>
+                  <div className="filtered-choices">
+                    {field.choices?.map(choice => {
                       const choiceVal = choice.value || choice.text;
                       return (
-                        <label key={choiceVal} style={{ display: 'flex', alignItems: 'center', fontSize: '14px' }}>
+                        <label key={choiceVal}>
                           <input
                             type="checkbox"
                             checked={filteredChoices.includes(choiceVal)}
                             onChange={e => {
-                              const newFilteredChoices = e.target.checked 
-                                ? [...filteredChoices, choiceVal]
-                                : filteredChoices.filter(c => c !== choiceVal);
-                              updateChoiceFilter(parentChoice, newFilteredChoices);
+                              const newFiltered = e.target.checked ? [...filteredChoices, choiceVal] : filteredChoices.filter(c => c !== choiceVal);
+                              updateChoiceFilter(parentChoice, newFiltered);
                             }}
-                            style={{ marginRight: '6px' }}
                           />
                           {choice.text}
                         </label>
@@ -314,10 +232,6 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
             })}
           </div>
         )}
-        
-        <p className='logic-note'>
-          Note: This question must be a radiogroup or dropdown with choices to filter. The parent question must also be a radiogroup or dropdown.
-        </p>
       </div>
     );
   };
@@ -326,26 +240,15 @@ function LogicEditor({ field, formFields, setFormFields, onClose }) {
     <div className="modal-backdrop">
       <div className="modal-content">
         <h3>Logic for "{field.title}"</h3>
-        {logicSavedCount !== null && (
-          <div className="logic-saved-indicator" style={{background:'#2ecc40',color:'#fff',padding:'8px',borderRadius:'4px',marginBottom:'10px',textAlign:'center'}}>
-            {logicSavedCount === 0 ? 'Logic cleared.' : `Logic saved successfully.`}
-          </div>
-        )}
- 
         <div className="top-level-logic">
             <label>
-                <input
-                    type="checkbox"
-                    checked={isRequired}
-                    onChange={(e) => setIsRequired(e.target.checked)}
-                />
+                <input type="checkbox" checked={isRequired} onChange={(e) => setIsRequired(e.target.checked)} />
                 This question is always required
             </label>
         </div>
- 
         <div className="logic-mode-selector">
-          <label><input type="radio" value="conditional" checked={logicMode === 'conditional'} onChange={() => setLogicMode('conditional')} /> Conditional Logic (Show/Hide, Enable/Disable)</label>
-          <label><input type="radio" value="repeat" checked={logicMode === 'repeat'} onChange={() => setLogicMode('repeat')} /> Repeat Logic (Loop)</label>
+          <label><input type="radio" value="conditional" checked={logicMode === 'conditional'} onChange={() => setLogicMode('conditional')} /> Conditional Logic</label>
+          <label><input type="radio" value="repeat" checked={logicMode === 'repeat'} onChange={() => setLogicMode('repeat')} /> Repeat Logic</label>
           {isEligibleForChoiceFiltering && (
             <label><input type="radio" value="choiceFilter" checked={logicMode === 'choiceFilter'} onChange={() => setLogicMode('choiceFilter')} /> Choice Filter</label>
           )}

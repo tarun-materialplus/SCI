@@ -1,11 +1,13 @@
 // src/components/FormCanvas.jsx
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { v4 as uuidv4 } from 'uuid';
 import LogicEditor from './LogicEditor.jsx';
 import EditQuestionModal from './EditQuestionModal.jsx';
 
+// This component renders a single question card. It can be dragged and has Edit/Logic buttons.
 function SortableFormField({ field, formFields, setFormFields }) {
   const [isLogicEditorOpen, setLogicEditorOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -26,6 +28,7 @@ function SortableFormField({ field, formFields, setFormFields }) {
     );
   };
 
+  // A helper to show a simplified preview of the question type on the canvas
   const renderFieldPreview = () => {
     switch(field.type) {
       case 'text':
@@ -40,11 +43,11 @@ function SortableFormField({ field, formFields, setFormFields }) {
         return (
             <select disabled>
                 <option>Choices configured...</option>
-                {field.choices.map((c, i) => <option key={i}>{c.text || `Choice ${i+1}`}</option>)}
+                {field.choices?.map((c, i) => <option key={i}>{c.text || `Choice ${i+1}`}</option>)}
             </select>
         );
       case 'matrix':
-         return <p className="preview-text">Matrix: {field.rows.length} rows, {field.columns.length} columns</p>
+         return <p className="preview-text">Matrix: {field.rows?.length || 0} rows, {field.columns?.length || 0} columns</p>
       default:
         return <p className="preview-text">Type: {field.type}</p>;
     }
@@ -58,35 +61,15 @@ function SortableFormField({ field, formFields, setFormFields }) {
         </div>
         <div className="field-content">
           <label>{field.title}</label>
-          {(field.triggers && field.triggers.length > 0 || field.repeat && field.repeat.countSource || field.visibleIf || field.enableIf || field.requireIf || field.isRequired || field.choicesByUrl) && (
-            <div style={{background:'#d4f8e8',color:'#222',padding:'8px',borderRadius:'4px',margin:'8px 0',fontSize:'0.95em'}}>
-              <strong>Logic applied:</strong>
-              {field.triggers && field.triggers.length > 0 && (
-                <span> {field.triggers.length} conditional rule(s),</span>
-              )}
-              {field.visibleIf && <span> Visibility condition,</span>}
-              {field.enableIf && <span> Enable condition,</span>}
-              {field.requireIf && <span> Required condition,</span>}
-              {field.isRequired && <span> Always required,</span>}
-              {field.repeat && field.repeat.countSource && (
-                <span> Repeat based on "{formFields.find(f => f.id === field.repeat.countSource)?.title}",</span>
-              )}
-              {field.choicesByUrl && (
-                <span> Choice filter based on "{formFields.find(f => f.id === field.choicesByUrl.sourceQuestionId)?.title}",</span>
-              )}
-            </div>
-          )}
+          <div className="logic-indicator-container">
+            {field.isRequired && <span className="logic-badge required">Required</span>}
+            {field.visibleIf && <span className="logic-badge visible">Visibility Logic</span>}
+            {field.enableIf && <span className="logic-badge enable">Enable Logic</span>}
+            {field.repeat && <span className="logic-badge repeat">Repeat Logic</span>}
+          </div>
           {renderFieldPreview()}
           <div className="field-actions">
-            <button
-              onClick={(e) => {
-                e.stopPropagation(); 
-                setIsEditModalOpen(true);
-              }}
-              className="edit-btn"
-            >
-              Edit
-            </button>
+            <button onClick={() => setIsEditModalOpen(true)} className="edit-btn">Edit</button>
             <button onClick={() => setLogicEditorOpen(true)}>Add Logic</button>
             <button onClick={removeField} className="remove-btn">Remove</button>
           </div>
@@ -113,6 +96,7 @@ function SortableFormField({ field, formFields, setFormFields }) {
   );
 }
 
+// A modal for selecting questions and assigning them to a named group
 function GroupQuestionsModal({ formFields, onGroup, onClose }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [groupName, setGroupName] = useState('');
@@ -122,79 +106,161 @@ function GroupQuestionsModal({ formFields, onGroup, onClose }) {
   };
 
   const handleSubmit = () => {
-    if (!groupName.trim() || selectedIds.length === 0) return;
+    if (!groupName.trim() || selectedIds.length < 2) {
+        alert("Please enter a group name and select at least two questions.");
+        return;
+    }
     onGroup(selectedIds, groupName.trim());
     onClose();
   };
 
-  return (
+  return ReactDOM.createPortal(
     <div className="modal-backdrop">
-      <div className="modal-content" style={{minWidth:350}}>
+      <div className="modal-content">
         <h3>Group Questions</h3>
-        <label>Group Heading:</label>
-        <input value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Personal Info" />
-        <div style={{margin:'12px 0'}}>
-          <label>Select questions to group:</label>
-          {formFields.map(q => (
-            <div key={q.id}>
-              <input type="checkbox" checked={selectedIds.includes(q.id)} onChange={() => handleToggle(q.id)} />
-              <span style={{marginLeft:8}}>{q.title}</span>
-            </div>
-          ))}
+        <div className="modal-section">
+            <label htmlFor="group-name">Group Heading:</label>
+            <input id="group-name" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Personal Info" />
         </div>
-        <div style={{marginTop:16}}>
-          <button onClick={handleSubmit} disabled={!groupName.trim() || selectedIds.length === 0}>OK</button>
-          <button onClick={onClose} style={{marginLeft:8}}>Cancel</button>
+        <div className="modal-section">
+          <label>Select questions to group:</label>
+          <div className="group-question-list">
+            {formFields.map(q => (
+                <div key={q.id} className="group-question-item">
+                <label>
+                    <input type="checkbox" checked={selectedIds.includes(q.id)} onChange={() => handleToggle(q.id)} />
+                    <span>{q.title}</span>
+                </label>
+                </div>
+            ))}
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button onClick={handleSubmit} disabled={!groupName.trim() || selectedIds.length < 2}>Create Group</button>
+          <button onClick={onClose} className="cancel-btn">Cancel</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
+// The main canvas component that orchestrates grouping and rendering
 function FormCanvas({ formFields, setFormFields }) {
   const { setNodeRef } = useDroppable({ id: 'canvas-droppable' });
   const [isGroupModalOpen, setGroupModalOpen] = useState(false);
 
-  const handleGroupQuestions = (ids, groupName) => {
-    setFormFields(fields => fields.map(f => ids.includes(f.id) ? { ...f, group: groupName } : f));
-  };
+  // This function takes the selected question IDs and creates a 'panel' object
+  const handleGroupQuestions = (idsToGroup, groupName) => {
+    const groupId = `group-${uuidv4()}`;
+    const groupTitle = groupName;
 
-  const grouped = {};
-  formFields.forEach(q => {
-    const key = q.group || '__ungrouped__';
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(q);
-  });
+    setFormFields(currentFields => {
+      const idsToGroupSet = new Set(idsToGroup);
+      
+      const groupHeader = {
+          id: groupId,
+          isGroupHeader: true,
+          title: groupTitle,
+      };
+
+      const firstItemIndex = currentFields.findIndex(f => idsToGroupSet.has(f.id));
+
+      let newFields = currentFields.map(field => {
+        if (idsToGroupSet.has(field.id)) {
+          return { ...field, groupId: groupId };
+        }
+        return field;
+      });
+
+      if (firstItemIndex > -1) {
+        newFields.splice(firstItemIndex, 0, groupHeader);
+      }
+
+      return newFields;
+    });
+  };
+  
+  // This memoized calculation creates a "view model" for rendering,
+  // separating the visual grouping from the flat data structure that dnd-kit needs.
+  const groupedRenderData = useMemo(() => {
+    const groups = {};
+    const topLevelItems = [];
+
+    formFields.forEach(field => {
+      if (field.groupId) {
+        if (!groups[field.groupId]) {
+          const header = formFields.find(f => f.id === field.groupId);
+          groups[field.groupId] = {
+            title: header?.title || 'Group',
+            items: []
+          };
+        }
+        groups[field.groupId].items.push(field);
+      } else {
+        topLevelItems.push(field);
+      }
+    });
+
+    return { groups, topLevelItems };
+  }, [formFields]);
+
 
   return (
     <section ref={setNodeRef} className="form-canvas">
-      <div style={{display:'flex',justifyContent:'flex-end',marginBottom:12}}>
-        <button onClick={() => setGroupModalOpen(true)}>Group Questions</button>
+      <div className="canvas-header-actions">
+        <button onClick={() => setGroupModalOpen(true)} disabled={formFields.filter(f => !f.groupId && !f.isGroupHeader).length < 2}>
+          Group Questions
+        </button>
       </div>
       {isGroupModalOpen && (
         <GroupQuestionsModal
-          formFields={formFields}
+          formFields={formFields.filter(f => !f.groupId && !f.isGroupHeader)}
           onGroup={handleGroupQuestions}
           onClose={() => setGroupModalOpen(false)}
         />
       )}
-      {Object.entries(grouped).map(([group, questions]) => (
-        <div key={group} style={{marginBottom:24}}>
-          {group !== '__ungrouped__' && (
-            <div style={{background:'#e3e3ff',padding:'8px 12px',borderRadius:'6px',fontWeight:'bold',marginBottom:8}}>{group}</div>
-          )}
-          <SortableContext items={questions.map(f => f.id)} strategy={verticalListSortingStrategy}>
-            {questions.map(field => (
+      
+      {formFields.length === 0 && <p className="canvas-placeholder">Drop questions here to build your form</p>}
+
+      {/* SortableContext needs a flat array of all draggable IDs, which formFields provides perfectly */}
+      <SortableContext items={formFields.map(f => f.id)} strategy={verticalListSortingStrategy}>
+        {groupedRenderData.topLevelItems.map(field => {
+          // If the item is a group header, render the visual group container
+          if (field.isGroupHeader) {
+            const groupItems = groupedRenderData.groups[field.id]?.items || [];
+            return (
+              <div key={field.id} className="group-container-wrapper">
+                <div className="group-header">{field.title}</div>
+                <div className="group-content">
+                  {/* Render the actual sortable fields inside the visual group */}
+                  {groupItems.map(element => (
+                    <SortableFormField
+                      key={element.id}
+                      field={element}
+                      formFields={formFields}
+                      setFormFields={setFormFields}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          // If the item is a regular, ungrouped question, render it directly
+          if (!field.groupId) {
+            return (
               <SortableFormField
                 key={field.id}
                 field={field}
                 formFields={formFields}
                 setFormFields={setFormFields}
               />
-            ))}
-          </SortableContext>
-        </div>
-      ))}
+            );
+          }
+          // If an item is part of a group, it's rendered inside the container above, so we return null here to avoid duplication.
+          return null;
+        })}
+      </SortableContext>
     </section>
   );
 };
