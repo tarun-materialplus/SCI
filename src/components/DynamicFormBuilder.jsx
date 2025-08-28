@@ -3,7 +3,7 @@ import React from 'react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import { v4 as uuidv4 } from 'uuid';
-import { set } from 'lodash'; // We need a helper for deep state updates
+import { set } from 'lodash'; 
 
 import QuestionPoolPanel from './QuestionPoolPanel.jsx';
 import FormCanvas from './FormCanvas.jsx';
@@ -63,12 +63,12 @@ function DynamicFormBuilder({ formFields, setFormFields, questionPool }) {
       if (overField && overField.type === 'panel') {
           overContainer = overField.elements;
           // Find the path to the group to update its elements
-          findOverContainer(newFields); // This is a bit inefficient but safe
+          findOverContainer(newFields); // inefficient but safe
       }
 
 
       if (isPoolQuestion) {
-        // --- SCENARIO 1: ADDING A NEW QUESTION FROM THE POOL ---
+        // ADDING A NEW QUESTION FROM THE POOL 
         const originalQuestion = questionPool.find(q => q.id === activeId);
         if (!originalQuestion) return currentFields;
 
@@ -93,7 +93,6 @@ function DynamicFormBuilder({ formFields, setFormFields, questionPool }) {
           newFields.push(newQuestion);
         }
       } else {
-        // --- SCENARIO 2: MOVING AN EXISTING QUESTION ---
         // Find and remove the active item from its original position
         let activeItem = null;
         let activeContainer = null;

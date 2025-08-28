@@ -31,7 +31,7 @@ function CustomQuestionModal({ onSave, onClose }) {
     setList(list.filter((_, i) => i !== index));
   };
 
-  // MODIFIED: Allows the input box to be temporarily empty for a better UX
+  // Allows the input box to be temporarily empty for a better UX
   const handleScoreChange = (list, setList, index, newScore) => {
     const updatedList = list.map((item, i) => {
         if (i === index) {
@@ -69,7 +69,7 @@ function CustomQuestionModal({ onSave, onClose }) {
     if (hasChoices) {
       newQuestion.choices = choices.map(c => ({
         ...c,
-        // MODIFIED: This now correctly handles empty strings, converting them back to 0 for data integrity.
+        // This now correctly handles empty strings, converting them back to 0 for data integrity.
         score: isScorable ? (Number(c.score) || 0) : undefined,
       })).filter(c => c.text.trim() !== '');
       if (newQuestion.choices.length < 1) {
@@ -95,12 +95,12 @@ function CustomQuestionModal({ onSave, onClose }) {
     onClose();
   };
 
-  // MODIFIED: Added a header row inside the ListEditor
+  // Added a header row inside the ListEditor
   const ListEditor = ({ title, list, setList, prefix, isScorable }) => (
     <div className="modal-section">
       <label>{title}</label>
       <div className="choice-editor">
-        {/* ADDED: Header for clarity */}
+        {}
         {isScorable && (
             <div className="choice-row" style={{ marginBottom: '8px', fontStyle: 'italic', color: '#666' }}>
                 <span style={{ flexGrow: 1 }}>Choice Text</span>
@@ -119,7 +119,7 @@ function CustomQuestionModal({ onSave, onClose }) {
             {isScorable && (
               <input
                 type="number"
-                // MODIFIED: The nullish coalescing operator (??) prevents 0 from becoming an empty string.
+                // The nullish coalescing operator (??) prevents 0 from becoming an empty string.
                 value={item.score ?? ''}
                 onChange={(e) => handleScoreChange(list, setList, index, e.target.value)}
                 placeholder="Score"
@@ -144,7 +144,7 @@ function CustomQuestionModal({ onSave, onClose }) {
     <div className="modal-backdrop">
       <div className="modal-content">
         <h3>Create Custom Question</h3>
-        {/* ... (rest of the modal is the same) ... */}
+        {}
         <div className="modal-section">
           <label htmlFor="question-title">Question Title</label>
           <input id="question-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., How satisfied are you with our service?"/>

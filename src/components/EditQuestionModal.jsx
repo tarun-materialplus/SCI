@@ -85,7 +85,6 @@ function EditQuestionModal({ field, onSave, onClose }) {
   const [title, setTitle] = useState(field.title);
   
   // On load, ensure every choice has a stable 'value' property.
-  // This is the critical fix for data integrity.
   const [choices, setChoices] = useState(
     field.choices?.map(c => ({ text: c.text, score: c.score ?? 0, value: c.value || createChoiceValue(c.text) })) || []
   );

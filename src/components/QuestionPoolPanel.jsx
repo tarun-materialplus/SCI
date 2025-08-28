@@ -32,7 +32,6 @@ function QuestionPoolPanel({ questionPool, setFormFields }) {
   };
 
   return (
-    // Use a React Fragment to wrap the panel and the modal
     <>
       <aside className="question-pool-panel">
         <div className="custom-question-section">

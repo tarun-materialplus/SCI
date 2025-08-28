@@ -103,7 +103,7 @@ export function convertJsonToXlsForm(formFields, formTitle = 'Survey') {
         }
       }
       
-      // NEW: Handle choice filtering by adding the 'choice_filter' column
+      // Handle choice filtering by adding the 'choice_filter' column
       if (field.choicesByUrl && field.choicesByUrl.sourceQuestionId) {
         const sourceQuestion = formFields.find(f => f.id === field.choicesByUrl.sourceQuestionId);
         if (sourceQuestion) {
